@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-VERSION="${VERSION:-1.02}"
+VERSION="${VERSION:-1.03}"
 TIMESTAMP="${TIMESTAMP:-$(date +%s)}"
 DIST="${DIST:-dist}"
 

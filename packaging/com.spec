@@ -1,5 +1,5 @@
 Name:           com
-Version:        1.02
+Version:        1.03
 Release:        1%{?dist}
 Summary:        COM — Command Manager
 License:        MIT

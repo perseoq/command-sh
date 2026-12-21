@@ -38,13 +38,13 @@ Download the latest packages from the
 ### RPM package (Fedora / RHEL)
 
 ```sh
-sudo dnf install ./com-v1.02.<timestamp>.rpm
+sudo dnf install ./com-v1.03.<timestamp>.rpm
 ```
 
 ### DEB package (Debian / Ubuntu)
 
 ```sh
-sudo apt install ./com-v1.02.<timestamp>.deb
+sudo apt install ./com-v1.03.<timestamp>.deb
 ```
 
 Installing the DEB or RPM package automatically:
@@ -63,8 +63,8 @@ After installing a package, reload your shell:
 ### Tarball
 
 ```sh
-tar -xzf com-v1.02.<timestamp>.tar.gz
-cd com-v1.02
+tar -xzf com-v1.03.<timestamp>.tar.gz
+cd com-v1.03
 ./com
 ```
 
