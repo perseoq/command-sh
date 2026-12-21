@@ -27,15 +27,21 @@ __com_select() {
         READLINE_POINT=${#READLINE_LINE}
     fi
 }
-bind -x '"\C-g": __com_select'
+if [[ $- == *i* ]]; then
+    bind -x '"\C-g": __com_select'
+fi
 
 com() {
     case "${1:-}" in
-        use|categories|current|search|validate|distro|init|help|--help|-h|--version|-V)
+        ""|use|categories|current|search|validate|distro|init|help|--help|-h|--version|-V)
             command com "$@"
             return
             ;;
     esac
+    if [[ ! -t 0 ]]; then
+        command com "$@"
+        return
+    fi
     local cmd edited
     cmd="$(command com "$@")" || return
     [[ -n "$cmd" ]] || return

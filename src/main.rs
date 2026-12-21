@@ -7,6 +7,7 @@ use com::template;
 use com::tui;
 use com::validate;
 use std::env;
+use std::io::IsTerminal;
 use std::path::{Path, PathBuf};
 use std::process;
 
@@ -62,10 +63,10 @@ fn main() {
             } else {
                 println!("Bash integration is already configured in ~/.bashrc");
             }
-            println!("Restart your shell or run:");
-            println!("  source ~/.bashrc");
-            println!("Then use:");
-            println!("  com l");
+            println!("Reload your current shell with:");
+            println!("  . ~/.bashrc");
+            println!("Verify with: type -t com   (it must print: function)");
+            println!("Then use: com l");
             return;
         }
         Ok(install::Outcome::Skipped) => {}
@@ -155,6 +156,14 @@ fn run_tui(explicit: Option<&Path>) -> Result<Option<String>, String> {
     match selection {
         Some(selection) => {
             let _ = state::set_active_category(&selection.category);
+            if std::io::stdout().is_terminal() {
+                eprintln!(
+                    "com: the command was printed because the shell integration was not active for this invocation."
+                );
+                eprintln!(
+                    "com: load it with `. ~/.bashrc` and run `com l` (not `./com l` or an absolute path)."
+                );
+            }
             Ok(Some(selection.command))
         }
         None => Ok(None),

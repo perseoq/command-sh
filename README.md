@@ -62,10 +62,11 @@ The first time the release binary is executed interactively (for example
 4. It exits with instructions to reload your shell:
 
    ```sh
-   source ~/.bashrc
+   . ~/.bashrc
    ```
 
-After reloading the shell, use `com l` (not `./com l`).
+After reloading the shell, verify with `type -t com` (it must print `function`)
+and use `com l` (not `./com l` or an absolute path to the binary).
 
 The bootstrap is skipped in non-interactive contexts (pipes, scripts, CI) and
 when `COM_NO_AUTO_INSTALL=1` is set.
