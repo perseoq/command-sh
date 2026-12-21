@@ -302,16 +302,54 @@ Use `${name}` for parameters; arguments fill them in order of first appearance.
 Category context is persisted in `~/.config/com/state.json` (or
 `$XDG_CONFIG_HOME/com/state.json`).
 
-Validate your own library before using it:
+## Validating the library (`com validate`)
+
+`com validate` checks that a command library is well formed and safe to load
+before you use it, especially after editing `~/.config/com/alias.json` or
+adding new commands. It does not execute any command.
+
+Usage:
 
 ```sh
-com validate
-com validate ./my-library.json
+com validate                         # validates the library COM would use
+com validate ~/.config/com/alias.json
+com validate ./my-library.json       # validates a specific file
+com validate --library ./my-library.json
 ```
 
-Validation reports JSON errors, duplicate or empty categories, missing or empty
-scripts, non-numeric identifiers (warning), empty templates and malformed
-placeholders.
+What it checks:
+
+- Valid JSON syntax.
+- Empty category names, categories containing whitespace, and duplicate
+  categories.
+- Categories without scripts.
+- Empty command identifiers.
+- Command identifiers that are not positive integers (reported as a warning).
+- Empty command templates.
+- Malformed `${name}` placeholders: unterminated `${`, empty `${}`, or invalid
+  parameter names.
+
+It prints the library path, the number of categories and commands, and any
+warnings or errors. On success it exits with status `0`; if there are errors it
+prints them to stderr and exits with status `1`.
+
+Example success output:
+
+```text
+Library: /home/roy/.config/com/alias.json
+Categories: 26, commands: 950
+Validation passed (0 warning(s)).
+```
+
+Run it after every change to your JSON:
+
+```sh
+nano ~/.config/com/alias.json
+com validate ~/.config/com/alias.json
+```
+
+If validation fails, fix the reported errors before using `com` so the TUI and
+command generation do not encounter broken categories, identifiers or templates.
 
 ## Environment variables
 
