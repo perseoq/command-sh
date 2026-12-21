@@ -1,0 +1,258 @@
+# COM — Command Manager
+
+`com` is a terminal command launcher for Linux built around a JSON library of
+parameterized command templates, an interactive TUI and shell integration.
+
+COM does **not** replace your shell: it complements it. You browse a library of
+Linux operations, fill in positional parameters, and COM places the prepared
+command in your prompt so you can review, edit and run it yourself. COM never
+executes a selected template or a package-management operation on its own.
+
+## Features
+
+- **JSON command library**: 26 categories and 950 command templates covering
+  files, text processing, networking, storage, systemd, packages, Git,
+  containers, multimedia, security, databases and more.
+- **Positional parameter templates**: `${name}` placeholders are filled in order
+  of first appearance, with shell-aware quoting. Omitted placeholders are kept
+  so you can complete them in the prompt.
+- **Interactive TUI**: browse categories, inspect templates and their parameters,
+  and select a command with the keyboard. Selecting a category sets the active
+  context for short numeric access (`com 14 ...`).
+- **Quick package operations**: `com i`, `com r` and `com u` generate the right
+  command for apt, dnf and pacman families based on `/etc/os-release`.
+- **Shell integration**: Bash, Zsh and Fish snippets insert the prepared command
+  into the editable prompt.
+- **Library validation**: `com validate` checks structure, identifiers and
+  placeholder syntax.
+- **English-only project**: code, interface, messages and documentation.
+
+## Requirements
+
+- Linux (quick commands read `/etc/os-release`; the rest is portable ANSI TTY).
+- A recent stable Rust toolchain to build from source.
+
+## Build and install
+
+```sh
+git clone https://github.com/perseoq/command-sh.git
+cd command-sh
+cargo build --release
+# optional: install into ~/.cargo/bin
+cargo install --path .
+```
+
+The binary is named `com`.
+
+## Shell integration
+
+A child process cannot directly modify the command line of its parent shell.
+COM provides small integration snippets that capture the command printed on
+stdout and place it in the prompt without executing it.
+
+### Bash
+
+Add to `~/.bashrc`:
+
+```sh
+eval "$(com init bash)"
+```
+
+Press **Ctrl-G** to open the TUI and insert the selected command into the
+readline buffer. Typing `com <id> ...` directly prints the prepared command to
+the terminal (it is never executed automatically).
+
+### Zsh
+
+Add to `~/.zshrc`:
+
+```sh
+eval "$(com init zsh)"
+```
+
+Press **Ctrl-G** to open the TUI, or run `com ...` normally (for example
+`com 14 net.ipv4.ip_forward 1`); the prepared command is pushed into the next
+prompt with `print -z` and remains editable.
+
+### Fish
+
+Add to `~/.config/fish/config.fish`:
+
+```fish
+com init fish | source
+```
+
+Press **Ctrl-G** to open the TUI, or run `com ...`; the command is placed on the
+command line with `commandline -r`.
+
+## Usage
+
+```text
+com l                          Open the interactive command browser (TUI)
+com categories                 List all categories and command counts
+com use <category|index>       Set the active category context
+com current                    Show the active category
+com search <query>             Search category names and command templates
+com validate [path]            Validate a command library
+com distro                     Show detected distribution and package manager
+
+com <id> [args...]             Use the active category
+com <category> <id> [args...]  Explicit category
+com <category>/<id> [args...]  Explicit category with slash syntax
+
+com i <package...>             Prepare a package installation command
+com r [package...]             Prepare a package removal command
+com u                          Prepare a system upgrade command
+
+com init bash|zsh|fish         Print shell integration snippet
+```
+
+### Examples
+
+```sh
+# Browse the library interactively (sets the active category)
+com l
+
+# Use the active category (for example kernel_and_hardware)
+com 14 net.ipv4.ip_forward 1
+# -> sudo sysctl -w net.ipv4.ip_forward=1
+
+# Explicit category
+com git 9 "Initial commit"
+# -> git commit -m "Initial commit"
+
+# Omitted parameters stay as placeholders
+com find 3 /var/log
+# -> find /var/log -maxdepth ${levels}
+
+# Quoting is handled according to the template context
+com git 9 'say "hi"; rm -rf /'
+# -> git commit -m "say \"hi\"; rm -rf /"
+
+# Quick package commands depend on the detected distribution
+com i htop
+com r htop
+com u
+```
+
+## Template behavior
+
+- Placeholders use the form `${name}`. Valid names start with a letter or `_`
+  and contain letters, digits or `_`.
+- Command-line arguments fill the unique placeholders in order of first
+  appearance. A placeholder repeated in the same template (for example
+  `${runtime}` in `${runtime}-compose up`) is filled from a single argument.
+- If fewer arguments than placeholders are supplied, the remaining placeholders
+  are preserved in the prepared command.
+- If more arguments than placeholders are supplied, COM reports an error.
+- Values are escaped according to the surrounding shell context:
+  - inside single quotes, `'` becomes `'\''`;
+  - inside double quotes, `\`, `"`, `$` and `` ` `` are escaped;
+  - unquoted, values with spaces or shell metacharacters are single-quoted.
+- The `$${name}` pattern used by some templates (for example
+  `awk '{print $${col}}'`) renders as `$` followed by the value, producing
+  `$3` when the value is `3`.
+
+## Quick package commands
+
+COM reads `/etc/os-release` and maps `ID` and `ID_LIKE` to a package-manager
+family:
+
+| Family | Distributions (examples) | `com i pkg` | `com r pkg` | `com u` |
+| --- | --- | --- | --- | --- |
+| apt | Debian, Ubuntu, Linux Mint, Pop!_OS, Kali, elementary | `sudo apt install -y pkg` | `sudo apt remove -y pkg` | `sudo apt update && sudo apt upgrade -y` |
+| dnf | Fedora, RHEL, Rocky, AlmaLinux, CentOS Stream | `sudo dnf install -y pkg` | `sudo dnf remove -y pkg` | `sudo dnf upgrade -y` |
+| pacman | Arch, Manjaro, EndeavourOS, CachyOS | `sudo pacman -S pkg` | `sudo pacman -Rns pkg` | `sudo pacman -Syu` |
+
+With no package arguments, `com r` prepares the cleanup command on apt
+(`sudo apt autoremove -y`) and dnf (`sudo dnf autoremove -y`). On pacman-based
+systems a package name is required. Note that `apt autoremove` removes unused
+dependencies and is not equivalent to removing a specific package.
+
+Like every other COM command, quick commands are printed for review and are
+never executed automatically.
+
+## Command library
+
+The default library is the `alias.json` file embedded at build time. It is a
+JSON array of categories:
+
+```json
+[
+  {
+    "category": "find",
+    "scripts": {
+      "1": "find .",
+      "2": "find ${path}",
+      "3": "find ${path} -maxdepth ${levels}"
+    }
+  }
+]
+```
+
+Library resolution order:
+
+1. `--library <path>` command-line option.
+2. `COM_LIBRARY` environment variable.
+3. `~/.config/com/alias.json` (or `$XDG_CONFIG_HOME/com/alias.json`) if present.
+4. The embedded default library.
+
+Category context is persisted in `~/.config/com/state.json` (or
+`$XDG_CONFIG_HOME/com/state.json`).
+
+Validate your own library before using it:
+
+```sh
+com validate
+com validate ./my-library.json
+```
+
+Validation reports JSON errors, duplicate or empty categories, missing or empty
+scripts, non-numeric identifiers (warning), empty templates and malformed
+placeholders.
+
+## Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `COM_LIBRARY` | Path to a library JSON file |
+| `COM_CONFIG_DIR` | Override the configuration directory |
+| `COM_OS_RELEASE` | Path to an alternative `os-release` file for quick commands |
+
+## Security model
+
+- COM never executes a template. It only renders and prints the command.
+- Shell integration inserts the text into the prompt, where the user decides
+  whether to run it or edit it first.
+- Parameter values are escaped for the quoting context of the template to avoid
+  breaking the command structure with spaces, quotes or shell metacharacters.
+- The library includes legitimate but destructive operations (`rm -rf`, `mkfs`,
+  `dd`, `fdisk`, user deletion, firewall changes). Review the prepared command
+  in your prompt before pressing Enter.
+
+## Development
+
+```sh
+cargo test
+cargo build --release
+```
+
+Project layout:
+
+```text
+src/main.rs        CLI entry point and subcommands
+src/library.rs     JSON library model and loading
+src/template.rs    Placeholder parsing and shell-aware rendering
+src/tui.rs         Interactive terminal browser
+src/distro.rs      os-release parsing and quick package commands
+src/validate.rs    Library validation
+src/state.rs       Persistent active-category context
+src/shell_init.rs  Bash, Zsh and Fish integration snippets
+alias.json         Default command library
+plan.md            Project analysis and design notes
+lang.md            Language requirement
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).
