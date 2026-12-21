@@ -1,0 +1,14 @@
+Package: com
+Version: 1.02
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Roy Quintanar <rodrigoqyt@gmail.com>
+Installed-Size: @INSTALLED_SIZE@
+Depends: libc6 (>= 2.34)
+Homepage: https://github.com/perseoq/command-sh
+Description: COM — Command Manager
+ A terminal command launcher based on a JSON library of parameterized
+ command templates, an interactive TUI and shell integration.
+ COM never executes templates automatically: it prepares commands for
+ review and editing in the shell prompt.

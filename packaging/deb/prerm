@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+remove_com_integration() {
+    home="$1"
+    file="$home/.bashrc"
+    [ -f "$file" ] || return 0
+    sed -i '/^# COM shell integration$/d; /^eval "$(com init bash)"$/d' "$file" 2>/dev/null || true
+}
+
+if [ "$1" = "remove" ] || [ "$1" = "deconfigure" ]; then
+    for home in /home/* /root /etc/skel; do
+        remove_com_integration "$home"
+    done
+fi
+
+exit 0

@@ -44,6 +44,22 @@ cargo install --path .
 
 The binary is named `com`.
 
+### Release packages
+
+Run `./scripts/build-release.sh` to build release artifacts in `dist/`:
+
+- `com-v1.02.<timestamp>.tar.gz` — binary, README, LICENSE and `alias.json`.
+- `com-v1.02.<timestamp>.deb` — installs `/usr/local/bin/com`, docs and a
+  `postinst` script that automatically adds the Bash integration line to
+  existing users' `~/.bashrc` (and `/etc/skel/.bashrc` for new users).
+- `com-v1.02.<timestamp>.rpm` — equivalent RPM package with `%post`/`%preun`
+  scriptlets. RPM creation requires `rpmbuild` (or set `RPMBUILD` and, if
+  needed, `RPM_MACRO_DIR`).
+
+Installing the DEB or RPM performs the installation automatically; it is not
+necessary to run `./com` first. After installing the package, reload your shell
+with `. ~/.bashrc`.
+
 ### First run (bootstrap)
 
 The first time the release binary is executed interactively (for example

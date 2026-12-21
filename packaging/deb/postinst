@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+
+add_com_integration() {
+    home="$1"
+    [ -d "$home" ] || return 0
+    file="$home/.bashrc"
+    if [ ! -f "$file" ]; then
+        : > "$file"
+        chmod 644 "$file"
+    fi
+    if ! grep -qxF 'eval "$(com init bash)"' "$file" 2>/dev/null; then
+        printf '\n# COM shell integration\neval "$(com init bash)"\n' >> "$file"
+    fi
+    chown --reference="$home" "$file" 2>/dev/null || true
+}
+
+for home in /home/* /root /etc/skel; do
+    add_com_integration "$home"
+done
+
+exit 0
