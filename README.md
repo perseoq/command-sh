@@ -227,10 +227,42 @@ dependencies and is not equivalent to removing a specific package.
 Like every other COM command, quick commands are printed for review and are
 never executed automatically.
 
-## Command library
+## Command library and `alias.json`
 
-The default library is the `alias.json` file included inside the executable. It
-is a JSON array of categories:
+The command library is a file named `alias.json`. The default one is included
+inside the executable, so editing the repository copy alone does not change an
+already installed `com`.
+
+### Where is `alias.json`?
+
+- **Repository:** `alias.json` in the project root, for example
+  `/home/roy/command-sh/alias.json`.
+- **Tarball release:** `com-v1.03/alias.json` inside the `.tar.gz`.
+- **Editable user library:** `~/.config/com/alias.json` (or
+  `$XDG_CONFIG_HOME/com/alias.json` if `XDG_CONFIG_HOME` is set).
+- **Custom location:** any path passed with `com --library /path/alias.json` or
+  the `COM_LIBRARY` environment variable.
+
+To add or edit commands, create your user library from the release tarball or
+from the repository copy:
+
+```sh
+mkdir -p ~/.config/com
+cp /path/to/alias.json ~/.config/com/alias.json
+# or, from the release tarball:
+# cp com-v1.03/alias.json ~/.config/com/alias.json
+```
+
+When `~/.config/com/alias.json` exists, COM uses it instead of the library
+included in the binary. Edit it with your preferred editor:
+
+```sh
+nano ~/.config/com/alias.json
+com validate ~/.config/com/alias.json
+```
+
+The file is a JSON array of categories. Each category has a `category` name and
+a `scripts` object mapping numeric identifiers to command templates:
 
 ```json
 [
@@ -241,11 +273,21 @@ is a JSON array of categories:
       "2": "find ${path}",
       "3": "find ${path} -maxdepth ${levels}"
     }
+  },
+  {
+    "category": "my_commands",
+    "scripts": {
+      "1": "systemctl status ${service}",
+      "2": "journalctl -u ${service} -n ${lines} --no-pager"
+    }
   }
 ]
 ```
 
-Library resolution order:
+Add a new category object or new entries inside an existing `scripts` object.
+Use `${name}` for parameters; arguments fill them in order of first appearance.
+
+### Library resolution order
 
 1. `--library <path>` command-line option.
 2. `COM_LIBRARY` environment variable.
