@@ -25,70 +25,74 @@ executes a selected template or a package-management operation on its own.
   into the editable prompt.
 - **Library validation**: `com validate` checks structure, identifiers and
   placeholder syntax.
-- **English-only project**: code, interface, messages and documentation.
 
 ## Requirements
 
-- Linux (quick commands read `/etc/os-release`; the rest is portable ANSI TTY).
-- A recent stable Rust toolchain to build from source.
+- Linux (quick commands read `/etc/os-release`; the rest works on any ANSI TTY).
 
-## Build and install
+## Installation
+
+Download the latest packages from the
+[Releases](https://github.com/perseoq/command-sh/releases) page.
+
+### RPM package (Fedora / RHEL)
 
 ```sh
-git clone https://github.com/perseoq/command-sh.git
-cd command-sh
-cargo build --release
-# optional: install into ~/.cargo/bin
-cargo install --path .
+sudo dnf install ./com-v1.02.<timestamp>.rpm
 ```
 
-The binary is named `com`.
+### DEB package (Debian / Ubuntu)
 
-### Release packages
+```sh
+sudo apt install ./com-v1.02.<timestamp>.deb
+```
 
-Run `./scripts/build-release.sh` to build release artifacts in `dist/`:
+Installing the DEB or RPM package automatically:
 
-- `com-v1.02.<timestamp>.tar.gz` — binary, README, LICENSE and `alias.json`.
-- `com-v1.02.<timestamp>.deb` — installs `/usr/local/bin/com`, docs and a
-  `postinst` script that automatically adds the Bash integration line to
-  existing users' `~/.bashrc` (and `/etc/skel/.bashrc` for new users).
-- `com-v1.02.<timestamp>.rpm` — equivalent RPM package with `%post`/`%preun`
-  scriptlets. RPM creation requires `rpmbuild` (or set `RPMBUILD` and, if
-  needed, `RPM_MACRO_DIR`).
+- Installs `/usr/local/bin/com`.
+- Adds the Bash integration line to existing users' `~/.bashrc` and to
+  `/etc/skel/.bashrc` for new users.
+- Removes that integration line when the package is uninstalled.
 
-Installing the DEB or RPM performs the installation automatically; it is not
-necessary to run `./com` first. After installing the package, reload your shell
-with `. ~/.bashrc`.
+After installing a package, reload your shell:
 
-### First run (bootstrap)
+```sh
+. ~/.bashrc
+```
 
-The first time the release binary is executed interactively (for example
-`./target/release/com`), COM bootstraps itself:
+### Tarball
 
-1. It asks for your password through `sudo` and installs itself as
-   `/usr/local/bin/com` with mode `0755`.
-2. It appends the following line to `~/.bashrc` if it is not already present:
+```sh
+tar -xzf com-v1.02.<timestamp>.tar.gz
+cd com-v1.02
+./com
+```
 
-   ```sh
-   eval "$(com init bash)"
-   ```
+### First run of the standalone binary
 
-3. It records the installation in `~/.config/com/state.json`.
-4. On later runs, if `/usr/local/bin/com` is missing or its contents differ from
-   the running binary, it updates the installed copy via `sudo`; if the
-   integration line was removed from `~/.bashrc`, it restores it without
-   asking for `sudo`. When everything is already in sync, it does nothing.
-5. It exits with instructions to reload your shell:
+The first time the release binary is executed interactively, COM asks for your
+password through `sudo` and installs itself as `/usr/local/bin/com`. It also
+adds the following line to `~/.bashrc` if it is not already present:
 
-   ```sh
-   . ~/.bashrc
-   ```
+```sh
+eval "$(com init bash)"
+```
 
-After reloading the shell, verify with `type -t com` (it must print `function`)
-and use `com l` (not `./com l` or an absolute path to the binary).
+On later runs it keeps `/usr/local/bin/com` updated with the binary being
+executed and restores the `~/.bashrc` line if it was removed. When everything
+is already in sync, it does nothing.
 
 The bootstrap is skipped in non-interactive contexts (pipes, scripts, CI) and
 when `COM_NO_AUTO_INSTALL=1` is set.
+
+After installing, reload your shell and verify the integration:
+
+```sh
+. ~/.bashrc
+type -t com      # must print: function
+```
+
+Then use `com l` (not `./com l` or an absolute path to the binary).
 
 ## Shell integration
 
@@ -109,9 +113,9 @@ and then shows the prepared command at a new editable prompt; press Enter to run
 it after editing, or Ctrl-C to cancel. You can also press **Ctrl-G** to insert
 the selected command directly into the current readline buffer.
 
-Running the binary directly without loading the integration (for example
-`./target/release/com l`) only prints the command to stdout, because an external
-process cannot modify its parent shell's command line by itself.
+Running the binary directly without loading the integration only prints the
+command to stdout, because an external process cannot modify its parent shell's
+command line by itself.
 
 ### Zsh
 
@@ -225,8 +229,8 @@ never executed automatically.
 
 ## Command library
 
-The default library is the `alias.json` file embedded at build time. It is a
-JSON array of categories:
+The default library is the `alias.json` file included inside the executable. It
+is a JSON array of categories:
 
 ```json
 [
@@ -246,7 +250,7 @@ Library resolution order:
 1. `--library <path>` command-line option.
 2. `COM_LIBRARY` environment variable.
 3. `~/.config/com/alias.json` (or `$XDG_CONFIG_HOME/com/alias.json`) if present.
-4. The embedded default library.
+4. The default library included in the binary.
 
 Category context is persisted in `~/.config/com/state.json` (or
 `$XDG_CONFIG_HOME/com/state.json`).
@@ -269,10 +273,7 @@ placeholders.
 | `COM_LIBRARY` | Path to a library JSON file |
 | `COM_CONFIG_DIR` | Override the configuration directory |
 | `COM_OS_RELEASE` | Path to an alternative `os-release` file for quick commands |
-| `COM_NO_AUTO_INSTALL` | Set to `1` to skip the first-run bootstrap |
-| `COM_INSTALL_PATH` | Override the install target (default `/usr/local/bin/com`) |
-| `COM_SUDO` | Override the `sudo` executable used by the bootstrap |
-| `COM_FORCE_INSTALL` | Set to `1` to run the bootstrap without a TTY (testing) |
+| `COM_NO_AUTO_INSTALL` | Set to `1` to skip the automatic installation check |
 
 ## Security model
 
@@ -284,29 +285,6 @@ placeholders.
 - The library includes legitimate but destructive operations (`rm -rf`, `mkfs`,
   `dd`, `fdisk`, user deletion, firewall changes). Review the prepared command
   in your prompt before pressing Enter.
-
-## Development
-
-```sh
-cargo test
-cargo build --release
-```
-
-Project layout:
-
-```text
-src/main.rs        CLI entry point and subcommands
-src/library.rs     JSON library model and loading
-src/template.rs    Placeholder parsing and shell-aware rendering
-src/tui.rs         Interactive terminal browser
-src/distro.rs      os-release parsing and quick package commands
-src/validate.rs    Library validation
-src/state.rs       Persistent active-category context
-src/shell_init.rs  Bash, Zsh and Fish integration snippets
-alias.json         Default command library
-plan.md            Project analysis and design notes
-lang.md            Language requirement
-```
 
 ## License
 
