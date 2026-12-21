@@ -287,13 +287,6 @@ fn generate_json_command(tail: &[String]) -> Result<Option<String>, String> {
     }
     let path = path.unwrap_or_else(library::user_library_path);
     library::generate_default_library(&path, overwrite)?;
-    let library = library::Library::parse(library::DEFAULT_LIBRARY_JSON)?;
-    println!(
-        "Created {} ({} categories, {} commands)",
-        path.display(),
-        library.categories.len(),
-        library.total_commands()
-    );
     Ok(None)
 }
 
