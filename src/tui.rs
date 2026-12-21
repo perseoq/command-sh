@@ -370,7 +370,9 @@ fn draw<W: Write>(out: &mut W, app: &App) -> io::Result<()> {
             let detail_height = if height >= 14 { 4usize } else { 0 };
             let detail_start = (height - 1).saturating_sub(detail_height);
             let list_start = 4usize;
-            let available = detail_start.saturating_sub(list_start);
+            // Keep one blank row between the scrolling list and the detail panel.
+            let list_bottom = detail_start.saturating_sub(1);
+            let available = list_bottom.saturating_sub(list_start);
 
             let offset = if available > 0 && app.cmd_index >= available {
                 app.cmd_index + 1 - available
