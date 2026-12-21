@@ -149,6 +149,7 @@ com use <category|index>       Set the active category context
 com current                    Show the active category
 com search <query>             Search category names and command templates
 com validate [path]            Validate a command library
+com json [--force] [path]      Create an editable library from the default
 com distro                     Show detected distribution and package manager
 
 com <id> [args...]             Use the active category
@@ -243,18 +244,22 @@ already installed `com`.
 - **Custom location:** any path passed with `com --library /path/alias.json` or
   the `COM_LIBRARY` environment variable.
 
-To add or edit commands, create your user library from the release tarball or
-from the repository copy:
+To add or edit commands, generate your user library from the default one:
 
 ```sh
-mkdir -p ~/.config/com
-cp /path/to/alias.json ~/.config/com/alias.json
-# or, from the release tarball:
-# cp com-v1.03/alias.json ~/.config/com/alias.json
+com json
+# creates ~/.config/com/alias.json if it does not exist
+
+com json --force
+# overwrites an existing user library with the default one
+
+com json ./my-library.json
+# writes the default library to a custom path
 ```
 
-When `~/.config/com/alias.json` exists, COM uses it instead of the library
-included in the binary. Edit it with your preferred editor:
+You can also copy `alias.json` from the release tarball or the repository if
+you prefer. When `~/.config/com/alias.json` exists, COM uses it instead of the
+library included in the binary. Edit it with your preferred editor:
 
 ```sh
 nano ~/.config/com/alias.json

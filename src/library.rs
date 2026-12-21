@@ -131,6 +131,29 @@ pub fn user_library_path() -> PathBuf {
     state::config_dir().join("alias.json")
 }
 
+/// Write the embedded default library to `path` so it can be edited.
+///
+/// Fails when the destination exists unless `overwrite` is true.
+pub fn generate_default_library(path: &Path, overwrite: bool) -> Result<(), String> {
+    if path.exists() && !overwrite {
+        return Err(format!(
+            "library already exists at {} (use --force to overwrite)",
+            path.display()
+        ));
+    }
+    if let Some(parent) = path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create directory {}: {e}", parent.display()))?;
+        }
+    }
+    let mut content = DEFAULT_LIBRARY_JSON.to_string();
+    if !content.ends_with('\n') {
+        content.push('\n');
+    }
+    fs::write(path, content).map_err(|e| format!("cannot write library {}: {e}", path.display()))
+}
+
 /// Load a library.
 ///
 /// Resolution order:
@@ -198,6 +221,32 @@ mod tests {
         assert_eq!(library.script("git", "01"), Some("git init"));
         assert!(library.script("git", "999").is_none());
         assert!(library.script("missing", "1").is_none());
+    }
+
+    #[test]
+    fn generate_default_library_creates_and_protects_existing_file() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir =
+            std::env::temp_dir().join(format!("com-library-test-{}-{nanos}", std::process::id()));
+        let path = dir.join("nested").join("alias.json");
+
+        generate_default_library(&path, false).unwrap();
+        let created = fs::read_to_string(&path).unwrap();
+        assert!(created.contains("\"category\": \"find\""));
+        Library::parse(&created).unwrap();
+
+        let err = generate_default_library(&path, false).unwrap_err();
+        assert!(err.contains("already exists"));
+
+        fs::write(&path, "custom").unwrap();
+        generate_default_library(&path, true).unwrap();
+        let overwritten = fs::read_to_string(&path).unwrap();
+        assert!(overwritten.contains("\"category\": \"git\""));
+        fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

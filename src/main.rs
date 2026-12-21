@@ -23,6 +23,7 @@ Browsing:
   com current                    Show the active category
   com search <query>             Search category names and command templates
   com validate [path]            Validate a command library
+  com json [--force] [path]      Create an editable library from the default
   com distro                     Show detected distribution and package manager
 
 Command generation (never executes; prints the prepared command):
@@ -140,6 +141,7 @@ fn run() -> Result<Option<String>, String> {
         "current" => show_current(),
         "search" => search_command(library_path.as_deref(), tail),
         "validate" => validate_command(library_path.as_deref(), tail),
+        "json" => generate_json_command(tail),
         "distro" => show_distro(),
         "init" => init_shell(tail),
         "i" | "r" | "u" => quick_command(command, tail),
@@ -262,6 +264,37 @@ fn validate_command(explicit: Option<&Path>, tail: &[String]) -> Result<Option<S
             report.errors.len()
         ))
     }
+}
+
+fn generate_json_command(tail: &[String]) -> Result<Option<String>, String> {
+    let mut overwrite = false;
+    let mut path: Option<PathBuf> = None;
+    for arg in tail {
+        match arg.as_str() {
+            "--force" | "-f" => overwrite = true,
+            other if other.starts_with('-') => {
+                return Err(format!(
+                    "unknown option '{other}' for `com json`; usage: com json [--force] [path]"
+                ));
+            }
+            other => {
+                if path.is_some() {
+                    return Err("usage: com json [--force] [path]".to_string());
+                }
+                path = Some(PathBuf::from(other));
+            }
+        }
+    }
+    let path = path.unwrap_or_else(library::user_library_path);
+    library::generate_default_library(&path, overwrite)?;
+    let library = library::Library::parse(library::DEFAULT_LIBRARY_JSON)?;
+    println!(
+        "Created {} ({} categories, {} commands)",
+        path.display(),
+        library.categories.len(),
+        library.total_commands()
+    );
+    Ok(None)
 }
 
 fn show_distro() -> Result<Option<String>, String> {

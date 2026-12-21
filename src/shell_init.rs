@@ -33,7 +33,7 @@ fi
 
 com() {
     case "${1:-}" in
-        ""|use|categories|current|search|validate|distro|init|help|--help|-h|--version|-V)
+        ""|use|categories|current|search|validate|distro|init|json|help|--help|-h|--version|-V)
             command com "$@"
             return
             ;;
@@ -67,7 +67,7 @@ bindkey '^G' __com_select
 
 com() {
     case "${1:-}" in
-        use|categories|current|search|validate|distro|init|help|--help|-h|--version|-V)
+        use|categories|current|search|validate|distro|init|json|help|--help|-h|--version|-V)
             command com "$@"
             return
             ;;
@@ -93,7 +93,7 @@ bind \cg __com_select
 
 function com
     switch "$argv[1]"
-        case use categories current search validate distro init help --help -h --version -V
+        case use categories current search validate distro init json help --help -h --version -V
             command com $argv
             return
     end
