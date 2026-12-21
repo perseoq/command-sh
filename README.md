@@ -57,9 +57,12 @@ The first time the release binary is executed interactively (for example
    eval "$(com init bash)"
    ```
 
-3. It records the installation in `~/.config/com/state.json` so later runs do
-   not ask for `sudo` again.
-4. It exits with instructions to reload your shell:
+3. It records the installation in `~/.config/com/state.json`.
+4. On later runs, if `/usr/local/bin/com` is missing or its contents differ from
+   the running binary, it updates the installed copy via `sudo`; if the
+   integration line was removed from `~/.bashrc`, it restores it without
+   asking for `sudo`. When everything is already in sync, it does nothing.
+5. It exits with instructions to reload your shell:
 
    ```sh
    . ~/.bashrc

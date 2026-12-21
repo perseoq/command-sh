@@ -56,12 +56,15 @@ fn main() {
         Ok(install::Outcome::Installed {
             target,
             bashrc_updated,
+            binary_updated,
         }) => {
-            println!("COM installed to {}", target.display());
+            if binary_updated {
+                println!("COM installed/updated at {}", target.display());
+            } else {
+                println!("COM is already installed at {}", target.display());
+            }
             if bashrc_updated {
                 println!("Added Bash integration to ~/.bashrc");
-            } else {
-                println!("Bash integration is already configured in ~/.bashrc");
             }
             println!("Reload your current shell with:");
             println!("  . ~/.bashrc");

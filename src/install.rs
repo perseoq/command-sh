@@ -22,21 +22,24 @@ pub const BASHRC_MARKER: &str = "# COM shell integration";
 pub enum Outcome {
     /// No installation was needed (already installed, non-interactive or disabled).
     Skipped,
-    /// The binary was installed and the shell integration was configured.
+    /// The binary was installed/updated and/or the shell integration was restored.
     Installed {
         target: PathBuf,
         bashrc_updated: bool,
+        binary_updated: bool,
     },
 }
 
-/// Run the first-run bootstrap when executing the release binary directly.
+/// Run the bootstrap when executing the release binary.
 ///
-/// The bootstrap is skipped when:
-/// - the state file already records a completed installation,
-/// - the running executable is already the installation target,
-/// - stdin/stderr are not a terminal (scripts, pipes, CI), unless
-///   `COM_FORCE_INSTALL=1` is set for testing,
-/// - `COM_NO_AUTO_INSTALL=1` is set.
+/// The bootstrap keeps the installed copy and `~/.bashrc` in sync:
+/// - installs or updates `/usr/local/bin/com` when it is missing or differs
+///   from the running executable,
+/// - appends `eval "$(com init bash)"` to `~/.bashrc` when it is missing.
+///
+/// It is skipped when everything is already in sync, in non-interactive
+/// contexts (unless `COM_FORCE_INSTALL=1` is set for testing), or when
+/// `COM_NO_AUTO_INSTALL=1` is set.
 pub fn bootstrap() -> Result<Outcome, String> {
     if env::var("COM_NO_AUTO_INSTALL").ok().as_deref() == Some("1") {
         return Ok(Outcome::Skipped);
@@ -54,10 +57,12 @@ pub fn bootstrap() -> Result<Outcome, String> {
         .unwrap_or_else(|| PathBuf::from(INSTALL_TARGET));
     let target = fs::canonicalize(&target).unwrap_or(target);
 
-    if state::load_state().installed {
-        return Ok(Outcome::Skipped);
-    }
-    if current == target {
+    let home = home_dir()?;
+
+    let binary_in_sync = current == target || target_is_same_file(&current, &target);
+    let bashrc_in_sync = has_bashrc_integration(&home)?;
+
+    if binary_in_sync && bashrc_in_sync {
         return Ok(Outcome::Skipped);
     }
 
@@ -67,16 +72,22 @@ pub fn bootstrap() -> Result<Outcome, String> {
         return Ok(Outcome::Skipped);
     }
 
-    let sudo = env::var("COM_SUDO")
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| "sudo".to_string());
+    let mut bashrc_updated = false;
+    let mut binary_updated = false;
 
-    let home = home_dir()?;
+    if !binary_in_sync {
+        let sudo = env::var("COM_SUDO")
+            .ok()
+            .map(|value| value.trim().to_string())
+            .filter(|value| !value.is_empty())
+            .unwrap_or_else(|| "sudo".to_string());
+        install_binary(&current, &target, &sudo)?;
+        binary_updated = true;
+    }
 
-    install_binary(&current, &target, &sudo)?;
-    let bashrc_updated = ensure_bashrc_integration(&home)?;
+    if !bashrc_in_sync {
+        bashrc_updated = ensure_bashrc_integration(&home)?;
+    }
 
     let mut current_state = state::load_state();
     current_state.installed = true;
@@ -85,7 +96,16 @@ pub fn bootstrap() -> Result<Outcome, String> {
     Ok(Outcome::Installed {
         target,
         bashrc_updated,
+        binary_updated,
     })
+}
+
+/// Return true when `target` exists and has identical contents to `current`.
+fn target_is_same_file(current: &Path, target: &Path) -> bool {
+    match (fs::read(current), fs::read(target)) {
+        (Ok(a), Ok(b)) => a == b,
+        _ => false,
+    }
 }
 
 /// Return the user's home directory from `HOME`.
@@ -126,17 +146,27 @@ pub fn install_binary(current: &Path, target: &Path, sudo: &str) -> Result<(), S
     Ok(())
 }
 
+fn read_bashrc(path: &Path) -> Result<String, String> {
+    match fs::read_to_string(path) {
+        Ok(content) => Ok(content),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(String::new()),
+        Err(err) => Err(format!("cannot read {}: {err}", path.display())),
+    }
+}
+
+/// Return true when `~/.bashrc` already contains the integration line.
+pub fn has_bashrc_integration(home: &Path) -> Result<bool, String> {
+    let content = read_bashrc(&home.join(".bashrc"))?;
+    Ok(content.lines().any(|line| line.trim() == BASHRC_LINE))
+}
+
 /// Ensure `~/.bashrc` contains `eval "$(com init bash)"`.
 ///
 /// Returns `Ok(true)` when the file was modified, `Ok(false)` when the line
 /// was already present.
 pub fn ensure_bashrc_integration(home: &Path) -> Result<bool, String> {
     let path = home.join(".bashrc");
-    let content = match fs::read_to_string(&path) {
-        Ok(content) => content,
-        Err(err) if err.kind() == io::ErrorKind::NotFound => String::new(),
-        Err(err) => return Err(format!("cannot read {}: {err}", path.display())),
-    };
+    let content = read_bashrc(&path)?;
 
     if content.lines().any(|line| line.trim() == BASHRC_LINE) {
         return Ok(false);
