@@ -28,6 +28,22 @@ __com_select() {
     fi
 }
 bind -x '"\C-g": __com_select'
+
+com() {
+    case "${1:-}" in
+        use|categories|current|search|validate|distro|init|help|--help|-h|--version|-V)
+            command com "$@"
+            return
+            ;;
+    esac
+    local cmd edited
+    cmd="$(command com "$@")" || return
+    [[ -n "$cmd" ]] || return
+    if IFS= read -r -e -i "$cmd" -p "${PS1@P}" edited; then
+        history -s "$edited"
+        eval "$edited"
+    fi
+}
 "#;
 
 const ZSH: &str = r#"# COM shell integration for Zsh

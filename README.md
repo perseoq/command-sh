@@ -58,9 +58,14 @@ Add to `~/.bashrc`:
 eval "$(com init bash)"
 ```
 
-Press **Ctrl-G** to open the TUI and insert the selected command into the
-readline buffer. Typing `com <id> ...` directly prints the prepared command to
-the terminal (it is never executed automatically).
+With the integration loaded, running `com l` (or `com <id> ...`) opens the TUI
+and then shows the prepared command at a new editable prompt; press Enter to run
+it after editing, or Ctrl-C to cancel. You can also press **Ctrl-G** to insert
+the selected command directly into the current readline buffer.
+
+Running the binary directly without loading the integration (for example
+`./target/release/com l`) only prints the command to stdout, because an external
+process cannot modify its parent shell's command line by itself.
 
 ### Zsh
 
