@@ -9,7 +9,9 @@ use crate::state;
 use crate::template::extract_params;
 use crossterm::cursor::{Hide, MoveTo, Show};
 use crossterm::event::{self, Event, KeyCode, KeyEventKind};
-use crossterm::style::{Attribute, Color, Print, ResetColor, SetAttribute, SetForegroundColor};
+use crossterm::style::{
+    Attribute, Color, Print, ResetColor, SetAttribute, SetBackgroundColor, SetForegroundColor,
+};
 use crossterm::terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen};
 use crossterm::{execute, queue};
 use std::io::{self, Write};
@@ -219,6 +221,7 @@ fn fit(text: &str, width: usize) -> String {
 
 struct LineStyle {
     fg: Option<Color>,
+    bg: Option<Color>,
     bold: bool,
     highlight: bool,
 }
@@ -227,6 +230,7 @@ impl LineStyle {
     fn plain() -> Self {
         Self {
             fg: None,
+            bg: None,
             bold: false,
             highlight: false,
         }
@@ -235,6 +239,7 @@ impl LineStyle {
     fn title() -> Self {
         Self {
             fg: Some(Color::Cyan),
+            bg: None,
             bold: true,
             highlight: false,
         }
@@ -243,6 +248,7 @@ impl LineStyle {
     fn section() -> Self {
         Self {
             fg: Some(Color::Yellow),
+            bg: None,
             bold: true,
             highlight: false,
         }
@@ -251,8 +257,18 @@ impl LineStyle {
     fn selected() -> Self {
         Self {
             fg: None,
+            bg: None,
             bold: true,
             highlight: true,
+        }
+    }
+
+    fn detail() -> Self {
+        Self {
+            fg: Some(Color::White),
+            bg: Some(Color::DarkBlue),
+            bold: true,
+            highlight: false,
         }
     }
 }
@@ -273,6 +289,9 @@ fn draw_line<W: Write>(
     }
     if let Some(color) = style.fg {
         queue!(out, SetForegroundColor(color))?;
+    }
+    if let Some(color) = style.bg {
+        queue!(out, SetBackgroundColor(color))?;
     }
     queue!(
         out,
@@ -387,7 +406,7 @@ fn draw<W: Write>(out: &mut W, app: &App) -> io::Result<()> {
                         detail_start as u16,
                         width,
                         &format!("Selected: {id}. {template}"),
-                        &LineStyle::selected(),
+                        &LineStyle::detail(),
                     )?;
                     draw_line(
                         out,
