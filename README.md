@@ -306,7 +306,8 @@ Category context is persisted in `~/.config/com/state.json` (or
 
 `com validate` checks that a command library is well formed and safe to load
 before you use it, especially after editing `~/.config/com/alias.json` or
-adding new commands. It does not execute any command.
+adding new commands. It does not execute any command, reload any list, or modify
+the library or state; it only reads and checks the file.
 
 Usage:
 
