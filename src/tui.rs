@@ -265,8 +265,8 @@ impl LineStyle {
 
     fn detail() -> Self {
         Self {
-            fg: None,
-            bg: Some(Color::DarkBlue),
+            fg: Some(Color::Black),
+            bg: Some(Color::Cyan),
             bold: true,
             highlight: false,
         }
