@@ -5,6 +5,7 @@
 //! persistent category context, shell integration snippets and the TUI.
 
 pub mod distro;
+pub mod install;
 pub mod library;
 pub mod shell_init;
 pub mod state;

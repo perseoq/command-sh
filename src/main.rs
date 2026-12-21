@@ -1,4 +1,5 @@
 use com::distro;
+use com::install;
 use com::library;
 use com::shell_init;
 use com::state;
@@ -50,6 +51,30 @@ Environment:
 "#;
 
 fn main() {
+    match install::bootstrap() {
+        Ok(install::Outcome::Installed {
+            target,
+            bashrc_updated,
+        }) => {
+            println!("COM installed to {}", target.display());
+            if bashrc_updated {
+                println!("Added Bash integration to ~/.bashrc");
+            } else {
+                println!("Bash integration is already configured in ~/.bashrc");
+            }
+            println!("Restart your shell or run:");
+            println!("  source ~/.bashrc");
+            println!("Then use:");
+            println!("  com l");
+            return;
+        }
+        Ok(install::Outcome::Skipped) => {}
+        Err(err) => {
+            eprintln!("com: {err}");
+            process::exit(1);
+        }
+    }
+
     match run() {
         Ok(Some(output)) => println!("{output}"),
         Ok(None) => {}

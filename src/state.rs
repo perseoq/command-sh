@@ -10,6 +10,9 @@ use std::path::PathBuf;
 pub struct State {
     #[serde(default)]
     pub active_category: Option<String>,
+    /// True once the first-run bootstrap installed the binary and configured the shell.
+    #[serde(default)]
+    pub installed: bool,
 }
 
 /// Return the directory where COM stores user configuration.
@@ -81,15 +84,18 @@ mod tests {
     fn state_serializes_active_category() {
         let state = State {
             active_category: Some("git".to_string()),
+            installed: true,
         };
         let json = serde_json::to_string(&state).unwrap();
         let parsed: State = serde_json::from_str(&json).unwrap();
         assert_eq!(parsed.active_category.as_deref(), Some("git"));
+        assert!(parsed.installed);
     }
 
     #[test]
     fn state_defaults_when_fields_missing() {
         let parsed: State = serde_json::from_str("{}").unwrap();
         assert!(parsed.active_category.is_none());
+        assert!(!parsed.installed);
     }
 }

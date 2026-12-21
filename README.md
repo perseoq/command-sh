@@ -44,6 +44,32 @@ cargo install --path .
 
 The binary is named `com`.
 
+### First run (bootstrap)
+
+The first time the release binary is executed interactively (for example
+`./target/release/com`), COM bootstraps itself:
+
+1. It asks for your password through `sudo` and installs itself as
+   `/usr/local/bin/com` with mode `0755`.
+2. It appends the following line to `~/.bashrc` if it is not already present:
+
+   ```sh
+   eval "$(com init bash)"
+   ```
+
+3. It records the installation in `~/.config/com/state.json` so later runs do
+   not ask for `sudo` again.
+4. It exits with instructions to reload your shell:
+
+   ```sh
+   source ~/.bashrc
+   ```
+
+After reloading the shell, use `com l` (not `./com l`).
+
+The bootstrap is skipped in non-interactive contexts (pipes, scripts, CI) and
+when `COM_NO_AUTO_INSTALL=1` is set.
+
 ## Shell integration
 
 A child process cannot directly modify the command line of its parent shell.
@@ -223,6 +249,10 @@ placeholders.
 | `COM_LIBRARY` | Path to a library JSON file |
 | `COM_CONFIG_DIR` | Override the configuration directory |
 | `COM_OS_RELEASE` | Path to an alternative `os-release` file for quick commands |
+| `COM_NO_AUTO_INSTALL` | Set to `1` to skip the first-run bootstrap |
+| `COM_INSTALL_PATH` | Override the install target (default `/usr/local/bin/com`) |
+| `COM_SUDO` | Override the `sudo` executable used by the bootstrap |
+| `COM_FORCE_INSTALL` | Set to `1` to run the bootstrap without a TTY (testing) |
 
 ## Security model
 
